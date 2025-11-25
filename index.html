@@ -1,0 +1,583 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scientific Calculator</title>
+
+    <style>
+        /* 1. Body Styling for Centering */
+        body {
+            /* Use flexbox to center content */
+            display: flex; 
+            justify-content: center; /* Center horizontally */
+            align-items: center; /* Center vertically */
+            min-height: 100vh; /* Ensure body takes full viewport height */
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0; /* Light background for the page */
+            font-family: Arial, sans-serif;
+        }
+
+        /* 2. Calculator Wrapper Styling (#cal in your HTML) */
+        #calculator {
+            width: 100%;
+            max-width: 400px; /* Standard calculator width */
+            background-color: #303030; /* Dark frame color */
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5); /* Deep shadow for a physical look */
+            padding: 15px;
+        }
+
+        /* 3. Display Styling (#disp in your HTML) */
+        #disp {
+            background-color: #f8f8f8; /* Light gray screen */
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            height: 90px; /* Fixed height for two lines of text */
+            overflow: hidden;
+            text-align: right; /* Text aligns to the right */
+            /* Add flex layout to handle the display area */
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+        
+        /* History Line */
+        #history {
+            color: #888;
+            font-size: 16px;
+            height: 20px;
+            white-space: nowrap; /* Prevent wrapping */
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        /* Main Result Line Container (for scrolling) */
+        #displayContainer { 
+            overflow-x: auto; /* Enable horizontal scrolling */
+            white-space: nowrap;
+            /* Hide the scrollbar for aesthetics */
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+        #displayContainer::-webkit-scrollbar {
+            display: none; /* Chrome, Safari, Opera */
+        }
+
+        /* Main Result Text */
+        #display { 
+            color: #333;
+            font-size: 40px;
+            font-weight: bold;
+            line-height: 1.2; 
+            display: inline-block; /* Essential for scrolling */
+        }
+
+        /* 4. Button Grid Styling (#cont in your HTML) */
+        #cont {
+            display: grid; 
+            /* 6 columns, each taking 1 fraction of space */
+            grid-template-columns: repeat(6, 1fr); 
+            gap: 8px; /* Spacing between buttons */
+        }
+
+        /* 5. Generic Button Styling */
+        #cont button {
+            background-color: #505050; /* Button color */
+            color: white;
+            padding: 15px 5px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.1s, box-shadow 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Style for operators and specific functions */
+        #cont button[data-operator],
+        #cont button[data-function="equals"] {
+            background-color: #ff9500; /* Orange color for main ops */
+        }
+
+        #cont button[data-function]:not([data-function="equals"]):not([data-function="clear"]):not([data-function="delete"]) {
+            background-color: #1abc9c; /* Green color for scientific funcs */
+        }
+        
+        #cont button:hover {
+            background-color: #6a6a6a;
+        }
+        #cont button[data-operator]:hover,
+        #cont button[data-function="equals"]:hover {
+            background-color: #ffb54a;
+        }
+        #cont button:active {
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6); /* Press effect */
+        }
+        
+        /* Clear/Delete Button */
+        #cont button[data-function="clear"],
+        #cont button[data-function="delete"] {
+             background-color: #c0392b; /* Reddish color for clear/delete */
+        }
+
+        /* Message Box Styling */
+        #messageBox {
+            position: fixed; 
+            inset: 0; 
+            background: rgba(0, 0, 0, 0.6); 
+            display: none; /* Hidden by default, shown by JS */
+            align-items: center; 
+            justify-content: center; 
+            z-index: 1000;
+        }
+        #messageBox > div {
+            background: white; 
+            padding: 25px; 
+            border-radius: 10px; 
+            max-width: 300px; 
+            text-align: center;
+        }
+        #messageBox button {
+            background: #303030; 
+            color: white; 
+            padding: 10px 20px; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculatorMain" id="calculator">
+        <div class="display" id="disp">
+            <div class="history" id="history"></div> 
+            
+            <div id="displayContainer">
+                <div class="output" id="display">0</div>
+            </div>
+        </div>
+        
+        <div class="container" id="cont">
+            <!-- Row 1: Trigonometry & Constants -->
+            <button data-function="sin">sin</button>
+            <button data-function="cos">cos</button>
+            <button data-function="tan">tan</button>
+            <button data-function="cot">cot</button>
+            <button data-function="sec">sec</button>
+            <button data-function="pi">π</button>
+            
+            <!-- Row 2: Scientific Functions & Operators -->
+            <button data-function="log">log</button>
+            <button data-function="sqrt">√</button>
+            <button data-operator="^">x^y</button>
+            <button data-function="factorial">x!</button>
+            <button data-function="e">e</button>
+            <button data-function="clear">AC</button>
+            
+            <!-- Row 3: Numbers and Basic Operators -->
+            <button data-number="7">7</button>
+            <button data-number="8">8</button>
+            <button data-number="9">9</button>
+            <button data-operator="/">÷</button>
+            <button data-operator="*">×</button>
+            <button data-function="delete">DEL</button>
+            
+            <!-- Row 4: Numbers and Basic Operators -->
+            <button data-number="4">4</button>
+            <button data-number="5">5</button>
+            <button data-number="6">6</button>
+            <button data-operator="-">-</button>
+            <button data-operator="+">+</button>
+            <button data-function="equals">=</button>
+            
+            <!-- Row 5: Numbers and Decimal -->
+            <button data-number="1">1</button>
+            <button data-number="2">2</button>
+            <button data-number="3">3</button>
+            <button data-number="0">0</button>
+            <button data-decimal=".">.</button>
+            <button data-function="ans">Ans</button>
+        </div>
+        
+        <!-- Custom Message Box for Errors/Info -->
+        <div id="messageBox">
+            <div>
+                <p id="messageText"></p>
+                <button onclick="closeMessageBox()">Got It</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // --- Calculator State ---
+        let calculator = {
+            displayValue: '0', 
+            history: '',
+            firstOperand: null,
+            operator: null,
+            waitingForSecondOperand: false,
+            lastResult: 0, 
+        };
+
+        // --- DOM Element References ---
+        const displayEl = document.getElementById('display');
+        const historyEl = document.getElementById('history');
+        const messageBoxEl = document.getElementById('messageBox');
+        const messageTextEl = document.getElementById('messageText');
+        const displayContainerEl = document.getElementById('displayContainer');
+
+        // --- Utility Functions for Error Handling ---
+        function showMessageBox(message) {
+            messageTextEl.textContent = message;
+            messageBoxEl.style.display = 'flex';
+            // Clear calculation state on error
+            calculator.firstOperand = null;
+            calculator.operator = null;
+            calculator.waitingForSecondOperand = false;
+            calculator.displayValue = '0';
+        }
+
+        window.closeMessageBox = function() { // Expose to global scope for onclick in HTML
+            messageBoxEl.style.display = 'none';
+            updateDisplay();
+        }
+
+        // --- Core Logic Functions ---
+
+        /**
+         * Syncs the JavaScript state to the HTML display elements.
+         */
+        function updateDisplay() {
+            let formattedValue = calculator.displayValue;
+            const num = parseFloat(formattedValue);
+
+            // If the number is a floating point result and its string representation is very long, shorten it using toPrecision.
+            if (!isNaN(num) && formattedValue.includes('.') && formattedValue.length > 15 && !formattedValue.includes('e')) {
+                // Use toPrecision(12) to show a maximum of 12 significant digits for long floating numbers, improving readability.
+                formattedValue = num.toPrecision(12).toString();
+            }
+
+            displayEl.textContent = formattedValue;
+            historyEl.textContent = calculator.history;
+            
+            // Auto-scroll the display to the right when content overflows
+            setTimeout(() => {
+                 displayContainerEl.scrollLeft = displayContainerEl.scrollWidth;
+            }, 0);
+        }
+
+        /**
+         * Resets the calculator state to initial values.
+         */
+        function resetCalculator() {
+            calculator.displayValue = '0';
+            calculator.firstOperand = null;
+            calculator.operator = null;
+            calculator.waitingForSecondOperand = false;
+            calculator.history = '';
+            updateDisplay();
+        }
+
+        /**
+         * Handles digit input (0-9).
+         */
+        function inputDigit(digit) {
+            const { displayValue, waitingForSecondOperand } = calculator;
+
+            if (waitingForSecondOperand) {
+                calculator.displayValue = digit;
+                calculator.waitingForSecondOperand = false;
+            } else {
+                if (displayValue.length > 30) return; // Hard limit for display string length
+                calculator.displayValue = displayValue === '0' ? digit : displayValue + digit;
+            }
+            updateDisplay();
+        }
+
+        /**
+         * Handles decimal point input.
+         */
+        function inputDecimal() {
+            if (calculator.waitingForSecondOperand) {
+                calculator.displayValue = '0.';
+                calculator.waitingForSecondOperand = false;
+                updateDisplay();
+                return;
+            }
+
+            if (!calculator.displayValue.includes('.')) {
+                calculator.displayValue += '.';
+            }
+            updateDisplay();
+        }
+
+        /** Helper to convert degrees to radians */
+        const toRadians = (degrees) => degrees * (Math.PI / 180);
+
+        /**
+         * Calculates the factorial of a number n!.
+         */
+        function factorial(n) {
+            if (n < 0 || n !== Math.floor(n)) {
+                showMessageBox("Error: Factorial only defined for non-negative integers.");
+                return NaN;
+            }
+            if (n === 0) return 1;
+
+            let result = 1;
+            const limit = 20; 
+            if (n > limit) {
+                showMessageBox(`Warning: Result of ${n}! exceeds safe precision (limited by JavaScript's 64-bit float).`);
+            }
+
+            for (let i = 1; i <= n; i++) {
+                result *= i;
+            }
+            return result;
+        }
+
+
+        /**
+         * Executes the pending calculation.
+         */
+        function performCalculation(firstOp, secondOp, operator) {
+            firstOp = parseFloat(firstOp);
+            secondOp = parseFloat(secondOp);
+
+            if (operator === '+') return firstOp + secondOp;
+            if (operator === '-') return firstOp - secondOp;
+            if (operator === '*') return firstOp * secondOp;
+            if (operator === '/') {
+                if (secondOp === 0) {
+                    showMessageBox("Error: Division by zero is not allowed.");
+                    return NaN;
+                }
+                return firstOp / secondOp;
+            }
+            if (operator === '^') return Math.pow(firstOp, secondOp);
+            
+            return secondOp;
+        }
+
+        /**
+         * Handles operator input (+, -, *, /, ^).
+         */
+        function handleOperator(nextOperator) {
+            const inputValue = parseFloat(calculator.displayValue);
+
+            if (calculator.firstOperand === null) {
+                // Case 1: Start of a brand new operation
+                calculator.firstOperand = inputValue;
+            } 
+            // Case 2: Continuation of a chain (e.g., 5 + 3 * )
+            else if (calculator.operator) { 
+                const result = performCalculation(calculator.firstOperand, inputValue, calculator.operator);
+
+                if (isNaN(result)) {
+                    return;
+                }
+
+                calculator.displayValue = `${result}`;
+                calculator.firstOperand = result;
+            } 
+            // Case 3: firstOperand is set (from a unary function or equals) but operator is null.
+            // This is necessary to correctly chain after unary/equals.
+            else { 
+                calculator.firstOperand = inputValue;
+            }
+
+            // History must be updated in all cases where an operator is successfully pressed
+            calculator.history = `${calculator.displayValue} ${nextOperator}`; 
+
+            calculator.waitingForSecondOperand = true;
+            calculator.operator = nextOperator;
+            updateDisplay();
+        }
+
+        /**
+         * Handles unary/constant function input (sin, !, log, =, etc.).
+         */
+        function handleFunction(func) {
+            let value = parseFloat(calculator.displayValue);
+            let result;
+            let funcName = func;
+            
+            // Constants
+            if (func === 'pi') {
+                result = Math.PI;
+                calculator.history = 'π';
+            } else if (func === 'e') {
+                result = Math.E;
+                calculator.history = 'e';
+            }
+            
+            // Ans button
+            else if (func === 'ans') {
+                result = calculator.lastResult; 
+                calculator.history = 'Ans';
+            }
+            
+            // Equals
+            else if (func === 'equals') {
+                if (calculator.firstOperand === null || calculator.operator === null) return;
+                
+                const secondOperand = parseFloat(calculator.displayValue);
+                result = performCalculation(calculator.firstOperand, secondOperand, calculator.operator);
+
+                if (isNaN(result)) return;
+
+                calculator.history = `${calculator.firstOperand} ${calculator.operator} ${secondOperand} =`;
+                
+                calculator.lastResult = result;
+                calculator.displayValue = `${result}`;
+                calculator.firstOperand = null;
+                calculator.operator = null;
+                calculator.waitingForSecondOperand = true;
+                updateDisplay();
+                return;
+            }
+
+            // Clear/Delete
+            else if (func === 'clear') {
+                resetCalculator();
+                return;
+            } else if (func === 'delete') {
+                calculator.displayValue = calculator.displayValue.slice(0, -1) || '0';
+                updateDisplay();
+                return;
+            } 
+            
+            // Unary Functions
+            else {
+                // 1. Calculate the result of the unary function on the current display value
+                
+                // Trigonometry (Input in Degrees)
+                if (func === 'sin') {
+                    result = Math.sin(toRadians(value));
+                    funcName = 'sin(' + value + '°)'
+                } else if (func === 'cos') {
+                    result = Math.cos(toRadians(value));
+                    funcName = 'cos(' + value + '°)'
+                } else if (func === 'tan') {
+                    // Check for singularity near 90/270 degrees
+                    if (Math.abs(value % 90) < 1e-9 && (Math.floor(value / 90) % 2 !== 0)) {
+                         showMessageBox("Error: Tangent undefined.");
+                         return;
+                    }
+                    result = Math.tan(toRadians(value));
+                    funcName = 'tan(' + value + '°)'
+                } else if (func === 'cot') {
+                    // Check for singularity near 0/180/360 degrees
+                    if (Math.abs(value % 180) < 1e-9) {
+                         showMessageBox("Error: Cotangent undefined.");
+                         return;
+                    }
+                    result = 1 / Math.tan(toRadians(value));
+                    funcName = 'cot(' + value + '°)'
+                } else if (func === 'sec') {
+                    // Check for singularity near 90/270 degrees
+                    if (Math.abs(value % 90) < 1e-9 && (Math.floor(value / 90) % 2 !== 0)) {
+                         showMessageBox("Error: Secant undefined.");
+                         return;
+                    }
+                    result = 1 / Math.cos(toRadians(value));
+                    funcName = 'sec(' + value + '°)'
+                }
+                
+                // Other Scientific
+                else if (func === 'log') {
+                    if (value <= 0) {
+                        showMessageBox("Error: Logarithm input must be > 0.");
+                        return;
+                    }
+                    result = Math.log10(value);
+                    funcName = 'log(' + value + ')'
+                } else if (func === 'sqrt') {
+                    if (value < 0) {
+                        showMessageBox("Error: Cannot take the square root of a negative number.");
+                        return;
+                    }
+                    result = Math.sqrt(value);
+                    funcName = '√(' + value + ')'
+                } else if (func === 'factorial') {
+                    result = factorial(value);
+                    if (isNaN(result)) return; 
+                    funcName = value + '!'
+                } else {
+                    return;
+                }
+                
+                // 2. --- CHAINING FIX: Check if a binary operation was pending (e.g., cos(2) + [current operation]) ---
+                if (calculator.operator && calculator.firstOperand !== null) {
+                    const firstOp = calculator.firstOperand;
+                    const op = calculator.operator;
+                    const secondOpResult = result; // The result of the unary function (e.g., tan(6))
+                    
+                    // Calculate the full expression: firstOp + secondOpResult
+                    result = performCalculation(firstOp, secondOpResult, op);
+
+                    if (isNaN(result)) return;
+
+                    // Rebuild the history to show the full sequence evaluated:
+                    // We use the last history (e.g., '0.99939 +') to build the first part
+                    let historyPrefix = calculator.history.slice(0, -1); // Remove trailing operator
+                    expressionHistory = `${historyPrefix} ${funcName} =`;
+
+                    // Reset the binary state variables to null after evaluation
+                    calculator.firstOperand = null;
+                    calculator.operator = null;
+                    
+                } else {
+                    // If no binary op was pending, just use the function name as the history
+                    expressionHistory = funcName;
+                }
+            }
+
+
+            // Update state for all unary functions and constants
+            calculator.displayValue = `${result}`;
+            calculator.lastResult = result; 
+            calculator.history = expressionHistory; 
+            calculator.firstOperand = result; // The final result is the new firstOperand for potential future chains
+            calculator.waitingForSecondOperand = true;
+            // operator is already set to null if the chain was evaluated
+
+            updateDisplay();
+        }
+
+        // --- Event Listener Setup ---
+        
+        document.getElementById('cont').addEventListener('click', (event) => {
+            const target = event.target;
+            
+            if (target.tagName !== 'BUTTON') {
+                return;
+            }
+
+            // Route input based on data attribute
+            if (target.dataset.number) {
+                inputDigit(target.dataset.number);
+            }
+            else if (target.dataset.decimal) {
+                inputDecimal();
+            }
+            else if (target.dataset.operator) {
+                handleOperator(target.dataset.operator);
+            }
+            else if (target.dataset.function) {
+                handleFunction(target.dataset.function);
+            }
+        });
+
+        // Initialize display
+        updateDisplay();
+    </script>
+</body>
+</html>
